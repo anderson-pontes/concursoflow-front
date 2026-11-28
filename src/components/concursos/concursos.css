@@ -1,8 +1,80 @@
-.concursos-kpi { background: color-mix(in srgb, var(--study-tone) 10%, var(--card)); }
-.concursos-kpi > p { font-size: 1.875rem; line-height: 1.2; }
+.concursos-header,
+.concurso-card {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--study-indigo) 6%, var(--card)), var(--card) 58%);
+  border-color: color-mix(in srgb, var(--study-indigo) 23%, var(--border));
+  box-shadow: var(--shadow-sm), 0 6px 15px color-mix(in srgb, var(--study-indigo) 7%, transparent),
+    inset 0 1px color-mix(in srgb, var(--card) 85%, transparent);
+}
+
+.concursos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.concurso-card {
+  --concurso-accent: var(--study-indigo);
+  --concurso-accent-end: var(--study-violet);
+  width: 100%;
+  max-width: 34rem;
+}
+.concurso-card[data-concurso-status="encerrado"] {
+  --concurso-accent: var(--muted-foreground);
+  --concurso-accent-end: color-mix(in srgb, var(--muted-foreground) 45%, var(--card));
+}
+.concurso-card::before {
+  content: "";
+  flex: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--concurso-accent), var(--concurso-accent-end));
+}
+
+.concurso-primary {
+  background: linear-gradient(145deg, #4f46e5, #3730a3);
+  color: white;
+  box-shadow: 0 3px 9px color-mix(in srgb, var(--study-indigo) 27%, transparent),
+    inset 0 1px color-mix(in srgb, white 23%, transparent);
+}
+button.concurso-primary:hover { filter: brightness(1.09); }
+button.concurso-primary:active { filter: brightness(.93); }
+.concurso-secondary { box-shadow: var(--shadow-sm); }
+.concurso-secondary:hover { background: var(--primary-muted); }
+.concursos-toolbar { box-shadow: var(--shadow-sm); }
+
+.metric-card.concursos-kpi { border-radius: 1rem; }
+.concursos-kpi > div:first-child { align-items: flex-start; flex-direction: column; }
+.concursos-kpi .metric-card-icon { width: 2.625rem; height: 2.625rem; border-radius: .75rem; }
+.metric-card.dashboard-soft-kpi.concursos-kpi > p { font-size: clamp(1.15rem, 2.5vw, 1.875rem); line-height: 1.14; }
+.metric-card.dashboard-soft-kpi.concursos-kpi[data-metric-tone="orange"] > p { font-size: clamp(.875rem, 2.35vw, 1.75rem); }
+.concursos-kpi .metric-card-description { margin-top: auto; padding-top: .375rem; }
+
 .concurso-tone-indigo { --concurso-tone: var(--primary); --concurso-ink: var(--primary); }
 .concurso-tone-blue { --concurso-tone: var(--info); --concurso-ink: var(--info-text); }
 .concurso-tone-green { --concurso-tone: var(--success); --concurso-ink: var(--success-text); }
 .concurso-tone-purple { --concurso-tone: var(--study-violet); --concurso-ink: var(--study-violet-ink); }
 .concurso-tone-orange { --concurso-tone: var(--warning); --concurso-ink: var(--warning-foreground); }
-.concurso-soft-card { background: color-mix(in srgb, var(--concurso-tone) 6%, var(--card)); border-color: color-mix(in srgb, var(--concurso-tone) 20%, var(--border)); }
+.concurso-soft-card {
+  background: linear-gradient(150deg, var(--card), color-mix(in srgb, var(--concurso-tone) 13%, var(--card)));
+  border-color: color-mix(in srgb, var(--concurso-tone) 22%, var(--border));
+  box-shadow: var(--shadow-sm), inset 0 1px color-mix(in srgb, var(--card) 75%, transparent);
+}
+.concurso-exam {
+  --concurso-tone: var(--muted-foreground);
+  --concurso-ink: var(--muted-foreground);
+  background: color-mix(in srgb, var(--concurso-tone) 7%, var(--background));
+  border-color: color-mix(in srgb, var(--concurso-tone) 20%, var(--border));
+}
+.concurso-exam[data-exam-tone="indigo"] { --concurso-tone: var(--study-indigo); --concurso-ink: var(--study-indigo-ink); }
+.concurso-exam[data-exam-tone="blue"] { --concurso-tone: var(--info); --concurso-ink: var(--info-text); }
+.concurso-exam[data-exam-tone="amber"] { --concurso-tone: var(--study-amber); --concurso-ink: var(--study-amber-ink); }
+.concurso-exam[data-exam-tone="soon"] { --concurso-tone: var(--dashboard-attention); --concurso-ink: var(--warning-foreground); }
+.concurso-exam[data-exam-tone="today"] { --concurso-tone: var(--primary); --concurso-ink: var(--primary); border-color: var(--primary); }
+
+@media (min-width: 768px) {
+  .concursos-grid { gap: 1.25rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.concurso-primary, .concurso-secondary { transition: background-color 180ms, box-shadow 180ms, filter 180ms; }
+}

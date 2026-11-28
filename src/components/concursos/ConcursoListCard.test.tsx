@@ -12,8 +12,8 @@ function setup(questoesTotal: number | null = null, acertoMedioPct: number | nul
 describe("card de concurso", () => {
  it("preserva identificação completa, links e ação principal sem inventar percentuais", async () => {
   const {onViewDetails}=setup();
-  expect(screen.getByRole("heading",{name:concurso.cargo!})).toBeVisible();
-  expect(screen.getByText("Banca não informada")).toBeVisible();
+  expect(screen.getByRole("heading",{name:concurso.nome})).toBeVisible();
+  expect(screen.getByText(concurso.cargo!)).toBeVisible();
   expect(screen.queryByText("0%")).not.toBeInTheDocument();
   expect(screen.getAllByText("Sem dados")).toHaveLength(2);
   expect(screen.queryByText("Nos detalhes")).not.toBeInTheDocument();
@@ -25,6 +25,14 @@ describe("card de concurso", () => {
  });
  it("apresenta zero acertos quando há questões respondidas", () => {
   setup(10,0);expect(screen.getByText("0%")).toBeVisible();
+ });
+ it("exibe zero percentual somente quando há tópicos, com prova de hoje e contexto de estudo", () => {
+  render(<ConcursoListCard concurso={{...concurso, edital_url: null}} selected today={new Date(2027, 0, 17, 23)} cardTotals={{disciplinasCount: 1, questoesTotal: null, acertoMedioPct: null, syllabus: {total: 3, done: 0}}} deletePending={false} onEdit={vi.fn()} onViewDetails={vi.fn()} onConfirmDelete={vi.fn()} />);
+  expect(screen.getByRole("progressbar", {name: "Progresso do edital"})).toHaveAttribute("aria-valuenow", "0");
+  expect(screen.getByText("0 de 3 tópicos concluídos")).toBeVisible();
+  expect(screen.getByText("Hoje")).toBeVisible();
+  expect(screen.getByText("Selecionado para estudo")).toBeVisible();
+  expect(screen.getByRole("button", {name: "Ver edital"})).toBeDisabled();
  });
  it("preserva edição e exige confirmação explícita para excluir", async () => {
   const {onEdit,onConfirmDelete}=setup();

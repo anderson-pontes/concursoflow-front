@@ -16,6 +16,7 @@ export type Concurso = {
 };
 
 export type ConcursoStatusFilter = "todos" | "ativos" | "encerrados";
+export type ConcursoSort = "recentes" | "alfabetica" | "prova" | "ativos" | "progresso";
 
 export const DEFAULT_CONCURSO_INPUT: ConcursoFormInput = {
   nome: "",

@@ -7,10 +7,12 @@ export function CatalogLogo({
   src,
   orgao,
   size = "md",
+  loading,
 }: {
   src: string | null;
   orgao: string;
   size?: "sm" | "md" | "lg" | "xl";
+  loading?: "eager" | "lazy";
 }) {
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => setFailed(false), [src]);
@@ -18,7 +20,7 @@ export function CatalogLogo({
   return (
     <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background shadow-sm", dimensions)}>
       {src && !failed ? (
-        <img src={src} alt={`Logo do órgão ${orgao}`} className="h-full w-full object-contain p-1" onError={() => setFailed(true)} />
+        <img src={src} alt={`Logo do órgão ${orgao}`} className="h-full w-full object-contain p-1" loading={loading} onError={() => setFailed(true)} />
       ) : (
         <Building2 className="h-1/2 w-1/2 text-primary" aria-hidden />
       )}

@@ -1,5 +1,6 @@
 ﻿import { useLayoutEffect, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Archive, CircleCheck, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isEncerradoStatus } from "@/lib/concursos/utils";
 import "@/components/concursos/concursos.css";
@@ -32,5 +33,6 @@ export function ConcursoTitle({ children, className, lines = 3 }: { children: st
 }
 export function ConcursoStatus({ status }: { status: string }) {
   const closed = isEncerradoStatus(status), suspended = status === "suspenso";
-  return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-medium", closed ? "bg-muted text-foreground" : suspended ? "bg-warning/10 text-warning-foreground" : "bg-success/10 text-success-text")}>{closed ? "Encerrado" : suspended ? "Suspenso" : "Ativo"}</span>;
+  const Icon = closed ? Archive : suspended ? PauseCircle : CircleCheck;
+  return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", closed ? "border-border bg-muted text-foreground" : suspended ? "border-warning/25 bg-warning/10 text-warning-foreground" : "border-success/25 bg-success/10 text-success-text")}><Icon className="size-3.5" aria-hidden />{closed ? "Encerrado" : suspended ? "Suspenso" : "Ativo"}</span>;
 }

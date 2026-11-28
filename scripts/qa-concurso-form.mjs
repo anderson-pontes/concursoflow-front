@@ -253,7 +253,7 @@ try {
     assert.equal(calls.filter(({ path }) => path.endsWith("/upload-logo")).length, 1);
     assert.equal(calls.filter(({ path }) => path.endsWith("/upload-edital")).length, 2);
 
-    await page.locator('[data-concurso-card] button[aria-label^="Ações"]').click();
+    await click(page, "Ações do concurso Concurso inicial");
     await click(page, "Editar concurso");
     await page.waitForSelector("#concurso-nome");
     assert.ok(await page.$(`${modal} button[title="edital atual.pdf"]`));
@@ -268,7 +268,7 @@ try {
     // Registros anteriores podem ter sido criados sem órgão, que hoje é obrigatório no formulário.
     rows[0] = { ...rows[0], orgao: "" };
     await page.reload({ waitUntil: "networkidle2" });
-    await page.locator('[data-concurso-card] button[aria-label^="Ações"]').click();
+    await click(page, "Ações do concurso Concurso inicial");
     await click(page, "Editar concurso");
     await page.waitForSelector("#concurso-nome");
     assert.equal(await page.$eval("#concurso-orgao", (input) => input.value), "");

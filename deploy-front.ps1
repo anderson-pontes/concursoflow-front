@@ -12,6 +12,10 @@ Write-Host "==================================================" -ForegroundColor
 
 Write-Host "`n[1/4] Instalando dependencias..." -ForegroundColor Green
 npm ci
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Erro ao instalar dependencias (npm ci). Deploy abortado." -ForegroundColor Red
+    exit 1
+}
 
 Write-Host "`n[2/4] Gerando build de producao..." -ForegroundColor Green
 npm run build
