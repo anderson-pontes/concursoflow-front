@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import {studySurface} from "@/lib/ui/studySurface";
 import {activityMinutes} from "@/lib/cronograma/activityPresentation";
-import { DisciplineColorIndicator } from "@/components/disciplinas/DisciplineColorIndicator";
+import { DisciplineColorIndicator, disciplineColorStyle } from "@/components/disciplinas/DisciplineColorIndicator";
 
 
 export type CronogramaBlocoCardProps = {
@@ -34,6 +34,9 @@ export type CronogramaBlocoCardProps = {
   onDuplicate?: () => void;
   onRegistro?: () => void;
   occurrenceDate?: string;
+  groupedByDay?: boolean;
+  disciplinaCor?: string | null;
+  completed?: boolean;
   deletePending?: boolean;
   estenderPending?: boolean;
 };
@@ -48,6 +51,9 @@ export function CronogramaBlocoCard({
   onDuplicate,
   onRegistro,
   occurrenceDate,
+  groupedByDay = false,
+  disciplinaCor,
+  completed = false,
   deletePending = false,
   estenderPending = false,
 }: CronogramaBlocoCardProps) {
@@ -67,24 +73,37 @@ export function CronogramaBlocoCard({
   const avulsa=Boolean(bloco.vigencia_inicio && bloco.vigencia_inicio===bloco.vigencia_fim) || (bloco.fonte==='cronograma_item'&&!bloco.bloco_cronograma_id);
   const recurrenceEnd=!avulsa&&!bloco.vigencia_indeterminada?bloco.vigencia_fim:null;
   const expirado=Boolean(recurrenceEnd)&&blocoVigenciaExpirada(bloco);
+  const expandableTopics = topics.length > 1 || (topics[0]?.length ?? 0) > 180;
   return (
     <div
       role="article"
       aria-label={`Bloco de estudo: ${disciplinaNome}`}
-      className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-3 shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-ring/50"
+      className="cronograma-activity flex min-w-0 flex-col gap-2 rounded-xl border border-l-[3px] border-border bg-card p-3 shadow-sm motion-safe:transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-ring/50"
+      style={disciplineColorStyle(bloco.disciplina_id, disciplinaCor)}
     >
+      <p className="flex flex-wrap gap-x-2 text-xs leading-relaxed text-muted-foreground">
+        {!groupedByDay ? <span>{diaLabel}{occurrenceDate ? `, ${fmtDateBR(occurrenceDate).slice(0,5)}` : ""}</span> : null}
+        <strong className="font-semibold tabular-nums text-foreground">{bloco.hora_inicio ? `${bloco.hora_inicio.slice(0,5)}–${bloco.hora_fim.slice(0,5)}` : "Sem horário"}</strong>
+        <span>{fmtBlocoMinutos(minutos)}</span>
+      </p>
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2"><DisciplineColorIndicator disciplinaId={bloco.disciplina_id} className="h-5"/><p className="min-w-0 text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{disciplinaNome}</p></div>
+        <div className="flex min-w-0 flex-1 items-center gap-2"><DisciplineColorIndicator disciplinaId={bloco.disciplina_id} customColor={disciplinaCor} shape="dot" /><p className="min-w-0 text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{disciplinaNome}</p></div>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", completed && bloco.ativo ? studySurface('emerald') : bloco.ativo ? studySurface('indigo') : "bg-muted text-muted-foreground")}>{completed && bloco.ativo ? "Concluída" : bloco.ativo ? "Planejada" : "Inativa"}</span>
         {expirado&&<details className="max-w-full text-xs"><summary className={`cursor-pointer rounded-full px-2 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${studySurface('amber')}`}>Recorrência encerrada</summary><p className="mt-2 max-w-xs leading-relaxed text-muted-foreground">A repetição terminou em {fmtDateBR(recurrenceEnd)}. Isso não indica conclusão nem atraso desta atividade.</p></details>}
       </div>
-      {topics.length===1&&<p className="break-words text-xs leading-snug text-muted-foreground">{topics[0]}</p>}
-      {topics.length>1&&<details className="text-xs text-muted-foreground"><summary className="cursor-pointer rounded leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]">{topics[0]} · +{topics.length-1} {topics.length===2?'assunto':'assuntos'}</summary><ul className="mt-2 list-inside list-disc space-y-1 leading-relaxed">{topics.map((topic,index)=><li key={index} className="break-words">{topic}</li>)}</ul></details>}
-      <p className="text-xs leading-relaxed text-muted-foreground">{diaLabel}{occurrenceDate ? `, ${fmtDateBR(occurrenceDate).slice(0,5)}` : ''} · {fmtBlocoMinutos(minutos)} · {bloco.hora_inicio ? `${bloco.hora_inicio.slice(0,5)}–${bloco.hora_fim.slice(0,5)}` : 'Sem horário'}<span className="sr-only">{occurrenceDate?` · Data completa: ${fmtDateBR(occurrenceDate)}`:''}</span></p>
+      {topics.length === 1 && !expandableTopics ? <p className="text-sm leading-snug [overflow-wrap:anywhere]">{topics[0]}</p> : null}
+      {expandableTopics ? <details className="group/topic text-sm">
+        <summary className="cursor-pointer rounded leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="line-clamp-2 [overflow-wrap:anywhere] group-open/topic:hidden">{topics[0]}</span>
+          <span className="text-xs font-semibold text-primary group-open/topic:hidden">{topics.length > 1 ? `Ver ${topics.length} assuntos` : "Ler mais"}</span>
+          <span className="hidden text-xs font-semibold text-primary group-open/topic:inline">Recolher</span>
+        </summary>
+        <ul className="mt-2 space-y-1 leading-relaxed">{topics.map((topic,index)=><li key={index} className="[overflow-wrap:anywhere]">{topic}</li>)}</ul>
+      </details> : null}
       {recurrenceEnd&&!expirado&&<p className="text-xs text-muted-foreground">Repete até {fmtDateBR(recurrenceEnd)}</p>}
-      <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border pt-1.5">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{badge.label}</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", bloco.ativo ? studySurface('indigo') : 'bg-muted text-muted-foreground')}>{bloco.ativo ? 'Planejada' : 'Inativa'}</span>
         </div><div className="flex items-center gap-1">
         <button
           type="button"
@@ -92,7 +111,7 @@ export function CronogramaBlocoCard({
           aria-label={minutos >= 1 ? `Play Pomodoro ${diaLabel}` : "Duração inválida"}
           disabled={minutos < 1}
           onClick={() => launchPomodoroFromBloco(navigate, { ...bloco, data_referencia: occurrenceDate }, minutos)}
-          className="inline-flex min-h-10 w-fit min-w-0 items-center justify-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-3 text-xs font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="cronograma-primary inline-flex min-h-10 w-fit min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Play className="h-3.5 w-3.5 fill-current" />
           <span>Estudar</span>

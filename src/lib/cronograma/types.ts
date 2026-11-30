@@ -3,6 +3,7 @@ export type DisciplinaOption = {
   nome: string;
   peso?: number | null;
   total_pontos?: number | null;
+  cor_hex?: string | null;
   concurso_ids?: string[];
 };
 
@@ -68,6 +69,7 @@ export type PlanejamentoResumo = {
   atividades_planejadas: number;
   atividades_concluidas: number;
   progresso_pct: number;
+  ocorrencias_concluidas?: { fonte: NonNullable<Bloco["fonte"]>; id: string; data: string }[];
   disciplinas: { disciplina_id: string; minutos_planejados: number; minutos_estudados: number; sessoes_semana: number; progresso_pct: number }[];
   questoes_total: number;
   acertos: number;

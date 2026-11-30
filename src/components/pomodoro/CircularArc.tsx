@@ -3,9 +3,10 @@ type CircularArcProps = {
   size: number;
   stroke: number;
   className?: string;
+  trackClassName?: string;
 };
 
-export function CircularArc({ progress, size, stroke, className = "stroke-current" }: CircularArcProps) {
+export function CircularArc({ progress, size, stroke, className = "stroke-current", trackClassName = "stroke-white/10" }: CircularArcProps) {
   const r = (size - stroke) / 2;
   const cx = size / 2;
   const circ = 2 * Math.PI * r;
@@ -24,7 +25,7 @@ export function CircularArc({ progress, size, stroke, className = "stroke-curren
         cy={cx}
         r={r}
         fill="none"
-        className="stroke-white/10"
+        className={trackClassName}
         strokeWidth={stroke}
       />
       <circle
@@ -32,7 +33,7 @@ export function CircularArc({ progress, size, stroke, className = "stroke-curren
         cy={cx}
         r={r}
         fill="none"
-        className={`${className} transition-[stroke-dashoffset] duration-700 ease-out`}
+        className={`${className} motion-safe:transition-[stroke-dashoffset] duration-300 ease-out`}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={circ}

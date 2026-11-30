@@ -1,0 +1,61 @@
+.cronograma-execution { container-type: inline-size; }
+.cronograma-panel {
+  --panel-tone: var(--study-indigo);
+  border: 1px solid color-mix(in srgb, var(--panel-tone) 24%, var(--border));
+  border-radius: 1.125rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--panel-tone) 7%, var(--card)), var(--card) 55%);
+  box-shadow: var(--shadow-sm), 0 6px 16px color-mix(in srgb, var(--panel-tone) 7%, transparent),
+    inset 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.cronograma-timer { --panel-tone: var(--study-violet); --panel-ink: var(--study-violet-ink); }
+.cronograma-tracking { --panel-tone: var(--success); --panel-ink: var(--success-text); }
+.cronograma-panel-icon {
+  color: var(--panel-ink);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--panel-tone) 22%, var(--card)), color-mix(in srgb, var(--panel-tone) 13%, var(--card)));
+  box-shadow: 0 3px 7px color-mix(in srgb, var(--panel-tone) 20%, transparent),
+    inset 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.cronograma-remaining {
+  border-color: color-mix(in srgb, var(--study-amber) 30%, var(--border));
+  background: color-mix(in srgb, var(--study-amber) 9%, var(--card));
+  color: var(--study-amber-ink);
+}
+.cronograma-tracking-subject [data-slot="progress"] {
+  background: color-mix(in srgb, var(--discipline-color) 18%, var(--card));
+}
+.cronograma-tracking-subject [data-slot="progress-indicator"],
+.cronograma-day-load > span { background: var(--discipline-color); }
+.cronograma-subject-icon {
+  background: color-mix(in srgb, var(--discipline-color) 15%, var(--card));
+  color: var(--foreground);
+}
+.cronograma-activity {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--discipline-color) 7%, var(--card)), var(--card) 65%);
+}
+.cronograma-day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(4.5rem, 1fr));
+  gap: .375rem;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  padding-bottom: .25rem;
+}
+.cronograma-day { background-color: var(--card); border-color: var(--border); }
+.cronograma-day-free { background-color: color-mix(in srgb, var(--muted) 55%, var(--card)); }
+.cronograma-day:hover,
+.cronograma-day[aria-current="date"] { border-color: var(--primary); }
+.cronograma-day[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.cronograma-day-load { background: color-mix(in srgb, var(--muted-foreground) 17%, var(--card)); }
+@container (min-width: 630px) and (max-width: 959px) {
+  .cronograma-execution-sidebar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container (min-width: 960px) {
+  .cronograma-execution-layout { grid-template-columns: minmax(0, 1fr) clamp(19rem, 30%, 23rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cronograma-day { transition: border-color 170ms, background-color 170ms; }
+}

@@ -78,6 +78,20 @@ describe("PomodoroTimer durante a pausa", () => {
     expect(usePomodoroStore.getState().activityContext).toEqual(context);
   });
 
+  it("inicia, pausa e retoma dentro do cartão compacto", async () => {
+    usePomodoroSessionStore.getState().reset();
+    const user = userEvent.setup();
+    renderTimer(true);
+    await user.click(screen.getByRole("button", { name: "Iniciar" }));
+    expect(screen.getByRole("region", { name: "Cronômetro de estudo" })).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Modo foco imersivo" })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
+    await user.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(usePomodoroSessionStore.getState().isRunning).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Retomar" }));
+    expect(usePomodoroSessionStore.getState().isRunning).toBe(true);
+  });
+
   it("encerra o ciclo com confirmação sem abrir registro de estudo", async () => {
     const user = userEvent.setup();
     renderTimer();

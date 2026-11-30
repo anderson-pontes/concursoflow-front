@@ -21,9 +21,9 @@ const bloco: Bloco = {
 describe("CronogramaBlocoCard", () => {
   it('mostra assuntos reais e permite expandir a lista em vez de exibir apenas a contagem',async()=>{
     render(<MemoryRouter><CronogramaBlocoCard bloco={{...bloco,topico_nome:'2 tópicos',topico_nomes:['Concordância verbal','Regência nominal']}} disciplinaNome="Português" diaLabel="Seg" onEdit={vi.fn()} onDelete={vi.fn()}/></MemoryRouter>);
-    expect(screen.getByText('Concordância verbal · +1 assunto')).toBeInTheDocument();
+    expect(screen.getAllByText('Concordância verbal')[0]).toBeVisible();
     expect(screen.queryByText('2 tópicos')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText('Concordância verbal · +1 assunto'));
+    await userEvent.click(screen.getByText('Ver 2 assuntos'));
     expect(screen.getByText('Regência nominal')).toBeVisible();
   });
   it('não trata a data de uma atividade avulsa passada como fim de recorrência',()=>{
@@ -55,7 +55,8 @@ describe("CronogramaBlocoCard", () => {
     });
 
 
-    expect(screen.getByText(/55 min · 08:00–08:55/)).toBeInTheDocument();
+    expect(screen.getByText("55 min")).toBeVisible();
+    expect(screen.getByText("08:00–08:55")).toBeVisible();
     expect(card).toHaveClass("bg-card", "border-border");
     expect(screen.getByText("Planejada")).toBeInTheDocument();
     expect(screen.getByText("Estudo")).toBeInTheDocument();

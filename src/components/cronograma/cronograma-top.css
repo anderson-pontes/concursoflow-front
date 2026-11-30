@@ -1,0 +1,98 @@
+.cronograma-top-header,
+.cronograma-tab-shell,
+.cronograma-kpis {
+  container-type: inline-size;
+}
+
+.cronograma-primary {
+  color: white;
+  background: linear-gradient(145deg, #4f46e5, #3730a3);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--study-indigo) 27%, transparent),
+    inset 0 1px color-mix(in srgb, white 25%, transparent);
+}
+button.cronograma-primary:not(:disabled):hover { filter: brightness(1.09); }
+button.cronograma-primary:not(:disabled):active { filter: brightness(.94); }
+.cronograma-secondary { box-shadow: var(--shadow-sm); }
+.cronograma-secondary:hover { background: var(--primary-muted); }
+
+.cronograma-context {
+  display: grid;
+  align-items: center;
+  gap: .75rem 1rem;
+}
+.cronograma-context-meta { display: grid; gap: .5rem; }
+.cronograma-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border: 1px solid color-mix(in srgb, var(--tag-tone) 28%, var(--border));
+  border-radius: 999px;
+  padding: .2rem .5rem;
+  background: color-mix(in srgb, var(--tag-tone) 11%, var(--card));
+  color: var(--tag-ink);
+  font-size: .75rem;
+  font-weight: 600;
+}
+.cronograma-tag-manual { --tag-tone: var(--info); --tag-ink: var(--info-text); }
+.cronograma-tag-auto { --tag-tone: var(--study-indigo); --tag-ink: var(--study-indigo-ink); }
+.cronograma-tag-active { --tag-tone: var(--success); --tag-ink: var(--success-text); }
+.cronograma-tag-neutral { --tag-tone: var(--muted-foreground); --tag-ink: var(--foreground); }
+
+.cronograma-kpi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: .875rem;
+}
+.metric-card.dashboard-soft-kpi.cronograma-kpi {
+  border-radius: 1.125rem;
+  min-height: 9.75rem;
+}
+.cronograma-kpi > div:first-child { min-height: 3.25rem; align-items: center; }
+.cronograma-kpi .metric-card-icon { width: 2.625rem; height: 2.625rem; border-radius: .8125rem; }
+.metric-card.dashboard-soft-kpi.cronograma-kpi > p { font-size: clamp(1.65rem, 4cqi, 2.125rem); }
+.cronograma-kpi [data-slot="progress-indicator"] { border-radius: inherit; }
+
+.cronograma-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(4.75rem, 1fr));
+  justify-content: start;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+.cronograma-tabs [data-slot="tabs-trigger"][data-state="active"] {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: var(--card);
+  color: var(--study-indigo-ink);
+  box-shadow: var(--shadow-sm), inset 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.cronograma-tabs [data-slot="tabs-trigger"]::after {
+  position: absolute;
+  bottom: .3125rem;
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+  opacity: 0;
+  content: "";
+}
+.cronograma-tabs [data-slot="tabs-trigger"][data-state="active"]::after { opacity: 1; }
+
+@container (min-width: 310px) {
+  .cronograma-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 620px) {
+  .cronograma-context { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .cronograma-context-meta { border-left: 1px solid var(--border); padding-left: 1rem; }
+  .cronograma-tabs [data-slot="tabs-trigger"] { flex-direction: row; gap: .5rem; font-size: .875rem; }
+  .cronograma-kpi > div:first-child { min-height: 2.75rem; }
+  .cronograma-kpi h2 { font-size: .8125rem; }
+}
+@container (min-width: 960px) {
+  .cronograma-heading-row { flex-direction: row; justify-content: space-between; align-items: center; }
+  .cronograma-heading-row > :last-child { flex: none; }
+  .cronograma-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.cronograma-primary, .cronograma-secondary { transition: background-color 180ms, filter 180ms, box-shadow 180ms; }
+}

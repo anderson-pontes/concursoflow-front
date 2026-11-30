@@ -2,7 +2,7 @@
 import { createPortal } from "react-dom";
 import {Link} from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Play, Pause, Square, RotateCcw, Save, StopCircle, Minimize2 } from "lucide-react";
+import { Play, Pause, Square, RotateCcw, Save, StopCircle, Minimize2, Timer } from "lucide-react";
 
 import { CircularArc } from "@/components/pomodoro/CircularArc";
 import { ResponsiveTimerText } from "@/components/pomodoro/ResponsiveTimerText";
@@ -119,17 +119,17 @@ export function PomodoroTimer({
   }, [isActive, compact]);
 
   React.useEffect(() => {
-    if (!isActive || !immersive || typeof document === "undefined") return;
+    if (compact || !isActive || !immersive || typeof document === "undefined") return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [immersive, isActive]);
+  }, [compact, immersive, isActive]);
 
   const { data: topicos } = useQuery({
     queryKey: ["pomodoro-topicos-timer", disciplinaId],
-    enabled: Boolean(disciplinaId),
+    enabled: Boolean(disciplinaId && topicoId),
     queryFn: async () => {
       const res = await api.get(`/disciplinas/${disciplinaId}/topicos`);
       return (res.data as TopicoOpt[]).map((t) => ({
@@ -162,7 +162,7 @@ export function PomodoroTimer({
   const start = () => {
     if (!canStart) return;
     startSession({ timerKind, focusTotalSeconds });
-    setImmersive(true);
+    if (!compact) setImmersive(true);
   };
 
   const resume = React.useCallback(() => {
@@ -294,7 +294,7 @@ export function PomodoroTimer({
   React.useEffect(() => {
     if (!isActive) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+      if (e.code !== "Space" || (e.target instanceof HTMLElement && e.target.closest("button, a, input, select, textarea, [role=button], [contenteditable=true]"))) {
         return;
       }
       e.preventDefault();
@@ -305,20 +305,37 @@ export function PomodoroTimer({
     return () => window.removeEventListener("keydown", onKey);
   }, [isActive, isRunning, pause, resume]);
 
-  const contextLabel = [disciplinaNome, topicoNome].filter(Boolean).join(" · ");
+  const topicLabel = topicoNome ?? topicos?.find((topic) => topic.id === topicoId)?.descricao;
+  const contextLabel = [disciplinaNome, topicLabel].filter(Boolean).join(" · ");
 
   const content = (
     <>
-      {compact ? <div className="rounded-xl border border-border bg-card p-4 text-card-foreground">
-        <h2 className="text-base font-semibold">Cronômetro de estudo</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{MODE_LABELS[mode]} · Mesma sessão do Pomodoro</p>
-        {isActive ? <div className="relative mx-auto my-4 size-48"><CircularArc progress={arcProgress} size={192} stroke={9} className="stroke-primary" /><div className="absolute inset-0 flex flex-col items-center justify-center"><ResponsiveTimerText value={displayTime} compact /><span className="mt-1 text-xs text-muted-foreground">{isRunning ? "Estudando" : "Pausado"}</span></div></div> : <p className="my-3 text-xs text-muted-foreground">Pronto para iniciar</p>}
-        <p className="mb-3 break-words text-sm leading-relaxed">{contextLabel || "Selecione uma atividade para estudar"}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {!hasSession ? <div className="flex w-full flex-wrap items-center justify-between gap-2"><span className="text-2xl font-semibold tabular-nums text-primary">{idleTime}</span><Button disabled={!canStart} onClick={start}><Play />Iniciar</Button></div> : <><Button variant="outline" onClick={isRunning ? pause : resume}>{isRunning ? <Pause /> : <Play />}{isRunning ? "Pausar" : "Retomar"}</Button><Button onClick={finishCurrentPhase}>{phase === "pausa" ? "Encerrar pausa" : "Finalizar sessão"}</Button><Button variant="ghost" onClick={confirmReset}>Cancelar</Button></>}
+      {compact ? <section aria-label="Cronômetro de estudo" className="cronograma-panel cronograma-timer min-w-0 space-y-3.5 p-3.5 text-card-foreground sm:p-4">
+        <div className="flex items-center gap-3">
+          <span className="cronograma-panel-icon grid size-9 shrink-0 place-items-center rounded-xl"><Timer className="size-4" aria-hidden /></span>
+          <div><h2 className="text-sm font-semibold">Cronômetro de estudo</h2><p className="text-xs text-muted-foreground">{MODE_LABELS[mode]} · Mesma sessão do Pomodoro</p></div>
         </div>
-        {configureUrl&&<Link to={configureUrl} className="mt-2 inline-flex min-h-10 items-center rounded text-xs text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Configurar Pomodoro</Link>}
-      </div> : <>
+        <div className="relative mx-auto grid aspect-square w-full max-w-40 place-items-center rounded-full bg-card/70 text-primary">
+          {isCronometro ? <span className="absolute inset-0 rounded-full border-[7px] border-primary/20" aria-hidden /> : (
+            <div className="absolute inset-0 [&>svg]:size-full">
+              <CircularArc progress={isActive ? arcProgress : 0} size={160} stroke={7} className="stroke-primary" trackClassName="stroke-primary/20" />
+            </div>
+          )}
+          <div className="relative flex flex-col items-center gap-1 text-center">
+            <p className="text-[11px] font-semibold text-muted-foreground" role="status">{pendingRegistration ? "Aguardando registro" : isActive ? isRunning ? phase === "pausa" ? "Em intervalo" : "Estudando" : "Pausado" : "Pronto para iniciar"}</p>
+            <p className="text-[clamp(1.65rem,3.5vw,2.125rem)] font-bold leading-none tabular-nums">{isActive ? displayTime : idleTime}</p>
+            <p className="text-[11px] text-muted-foreground">{isCronometro ? "Tempo decorrido" : isActive ? "Tempo restante" : "Tempo configurado"}</p>
+          </div>
+        </div>
+        <div className="min-w-0 rounded-lg bg-card/80 px-2.5 py-2 [overflow-wrap:anywhere]">
+          <p className="text-xs font-semibold">{disciplinaNome || "Selecione uma atividade para estudar"}</p>
+          {topicLabel ? <p className="mt-0.5 text-xs text-muted-foreground">{topicLabel}</p> : null}
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {!hasSession ? <Button className="cronograma-primary min-h-11 w-full" disabled={!canStart} onClick={start}><Play aria-hidden />Iniciar</Button> : <><Button variant="outline" className="min-h-11 flex-1" onClick={isRunning ? pause : resume}>{isRunning ? <Pause aria-hidden /> : <Play aria-hidden />}{isRunning ? "Pausar" : "Retomar"}</Button><Button className="min-h-11 flex-1" onClick={finishCurrentPhase}>{phase === "pausa" ? "Encerrar pausa" : "Finalizar sessão"}</Button><Button variant="ghost" className="min-h-11" onClick={confirmReset}>Cancelar</Button></>}
+        </div>
+        {configureUrl&&<Link to={configureUrl} className="flex min-h-10 items-center justify-center rounded text-xs text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Configurar Pomodoro</Link>}
+      </section> : <>
       {isActive && immersive ? <div className="fixed inset-0 z-[170] bg-black/55 backdrop-blur-md" aria-hidden="true" /> : null}
       <div
         role={isActive && immersive ? "dialog" : undefined}
@@ -547,7 +564,7 @@ export function PomodoroTimer({
     </>
   );
 
-  if (isActive && immersive && typeof document !== "undefined") {
+  if (!compact && isActive && immersive && typeof document !== "undefined") {
     return createPortal(content, document.body);
   }
 

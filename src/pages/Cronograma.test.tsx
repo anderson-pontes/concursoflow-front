@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Cronograma } from "@/pages/Cronograma";
+import { CronogramaMetrics } from "@/components/cronograma/CronogramaWeeklyOverview";
 import { api } from "@/services/api";
 import type { Planejamento, PlanejamentoResumo } from "@/lib/cronograma/types";
 
@@ -92,7 +93,7 @@ describe("gerenciamento incremental do cronograma", () => {
     plan = { ...emptyPlan(), disciplinas: disciplinas.slice(0, 3).map((d, ordem) => ({ disciplina_id: d.id, nome: d.nome, ordem })) };
     setup();
     const indicators=await screen.findByLabelText('Indicadores do cronograma');
-    expect(within(indicators).getByText("3h")).toBeInTheDocument();
+    expect(await within(indicators).findByText("3h")).toBeInTheDocument();
     const studied = screen.getByText("Horas estudadas na semana").closest('section')!;
     expect(within(studied).getByText("0 min")).toBeInTheDocument();
     const progress = screen.getByText("Progresso das atividades").closest('section')!;
@@ -109,5 +110,50 @@ describe("gerenciamento incremental do cronograma", () => {
     setup("/cronograma?inicio=2026-11-09");
     await screen.findByText("Meu plano");
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/cronograma/planejamento/plano-1/atividades", { params: { inicio: "2026-11-09", fim: "2026-11-15" } }));
+  });
+
+  it("preserva os painéis e a navegação por teclado nas abas do cronograma", async () => {
+    plan = { ...emptyPlan(), tipo: "automatico", disciplinas: [{ disciplina_id: "d-0", nome: "Direito", ordem: 0 }] };
+    setup();
+    const user = userEvent.setup();
+    const tabs = await screen.findByRole("tablist", { name: "Seções do cronograma" });
+    const calendar = within(tabs).getByRole("tab", { name: "Calendário" });
+    await user.click(calendar);
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => expect(within(tabs).getByRole("tab", { name: "Disciplinas" })).toHaveAttribute("aria-selected", "true"));
+    await user.keyboard("{End}");
+    await waitFor(() => expect(within(tabs).getByRole("tab", { name: "Desempenho" })).toHaveAttribute("aria-selected", "true"));
+  });
+});
+
+describe("indicadores semanais do cronograma", () => {
+  const week = { weekStart: "2026-12-28", weekEnd: "2027-01-03" };
+
+  it("mantém o cumprimento real acima de 100% e preenche a barra até seu limite", () => {
+    render(<CronogramaMetrics {...week} plano={emptyPlan()} resumo={{
+      ...summary, minutos_estudados_semana: 225, atividades_concluidas: 3, progresso_pct: 100,
+    }} />);
+    expect(screen.getByText("125% da carga planejada")).toBeVisible();
+    const fulfillment = screen.getByRole("progressbar", { name: "Cumprimento da carga semanal" });
+    expect(fulfillment).toHaveAttribute("aria-valuenow", "100");
+    expect(fulfillment).toHaveAttribute("aria-valuetext", "125%");
+    expect(screen.getByText("3 de 3 atividades concluídas")).toBeVisible();
+    expect(screen.getByText("28/12/2026 a 03/01/2027")).toBeVisible();
+  });
+
+  it("distingue dados ausentes, zero registrado e ausência de carga ou de atividades", () => {
+    const view = render(<CronogramaMetrics {...week} plano={emptyPlan()} loading />);
+    expect(screen.getByRole("region", { name: "Indicadores do cronograma" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("0 min")).not.toBeInTheDocument();
+    view.rerender(<CronogramaMetrics {...week} plano={emptyPlan()} resumo={{
+      ...summary, minutos_planejados_semana: 0, atividades_planejadas: 0,
+    }} />);
+    expect(screen.getAllByText("0 min")).toHaveLength(2);
+    expect(screen.getByText("Nenhuma disciplina vinculada")).toBeVisible();
+    expect(screen.getByText("Nenhuma atividade planejada na semana")).toBeVisible();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    view.rerender(<CronogramaMetrics {...week} plano={emptyPlan()} />);
+    expect(screen.getAllByText("Dados indisponíveis")).toHaveLength(3);
+    expect(screen.queryByText("0 min")).not.toBeInTheDocument();
   });
 });

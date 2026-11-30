@@ -27,6 +27,6 @@ it('seleciona um dia vazio, adiciona nele e retorna à semana sem perder ativida
   expect(screen.getByText('Sem atividades neste dia.')).toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'Adicionar atividade Ter'}));
   expect(onAdd).toHaveBeenCalledWith('ter');
-  await user.click(screen.getByRole('button',{name:'Mostrar todos os dias'}));
+  await user.click(screen.getByRole('button',{name:'Semana completa'}));
   expect(screen.getByRole('article',{name:'Bloco de estudo: Direito'})).toBeInTheDocument();
 });
