@@ -5,6 +5,7 @@ export type DisciplinaOpt = { id: string; nome: string };
 export type TopicoOpt = { id: string; nome: string; status?: string };
 export type RegistroDefaultTopico = { id: string; nome: string };
 export type RegistroEstudoModalProps = {
+  timerSummary?: { duration: string; discipline?: string; topic?: string };
   open: boolean;
   onClose: () => void;
   defaultDisciplinaId?: string | null;

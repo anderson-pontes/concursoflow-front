@@ -11,7 +11,7 @@ import { useRevisaoPomodoroStore } from "@/stores/revisaoPomodoroStore";
 vi.mock("@/lib/revisoes/completePomodoroRevision", () => ({ completePomodoroRevision: vi.fn() }));
 vi.mock("@/lib/pomodoro/sounds", () => ({ playBeep: vi.fn(), playCompletionSound: vi.fn() }));
 vi.mock("@/services/api", () => ({ api: { post: vi.fn() } }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 describe("completePomodoroCountdownPhase em modo revisão", () => {
   beforeEach(() => {
@@ -82,5 +82,18 @@ describe("completePomodoroCountdownPhase em modo revisão", () => {
       cycleIndex: 0,
       sessionStartedAt: null,
     });
+  });
+
+  it("congela o foco no prazo original mesmo após um tick tardio e aguarda confirmação", async () => {
+    vi.mocked(Date.now).mockReturnValue(400_000);
+    useRevisaoPomodoroStore.setState({ context: null });
+    usePomodoroSessionStore.setState({
+      focusClock: { accumulatedMs: 0, runningSince: 50_000 },
+      partialClock: { accumulatedMs: 0, runningSince: 50_000 },
+    });
+    await expect(completePomodoroCountdownPhase(new QueryClient())).resolves.toBe(false);
+    expect(usePomodoroSessionStore.getState()).toMatchObject({ hasSession: true, isRunning: false, pendingRegistration: true });
+    expect(usePomodoroSessionStore.getState().getPartialSeconds()).toBe(50);
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

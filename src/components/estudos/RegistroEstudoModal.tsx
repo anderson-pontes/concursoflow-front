@@ -19,6 +19,7 @@ import { dedupeTopicosPorId, fmtDateValue, fmtHms, hmsToSeconds, NONE_DISCIPLINA
 export type { RegistroDefaultTopico } from "@/components/estudos/registroEstudoSupport";
 
 export function RegistroEstudoModal({
+  timerSummary,
   open,
   onClose,
   defaultDisciplinaId,
@@ -35,6 +36,7 @@ export function RegistroEstudoModal({
   onSaved,
 }: RegistroEstudoModalProps) {
   const qc = useQueryClient();
+  const saving = React.useRef(false);
   const concursoAtivoId = useConcursoAtivoId();
 
   const [dateKind, setDateKind] = React.useState<"hoje" | "ontem" | "outro">("hoje");
@@ -360,6 +362,7 @@ export function RegistroEstudoModal({
         await api.post("/sessoes-estudo", body);
       }
     },
+    onSettled: () => { saving.current = false; },
     onError: (error) => toast.error(apiErrorMessage(error, "Não foi possível salvar o registro. Tente novamente.")),
     onSuccess: () => {
       toast.success(sessaoId ? "Registro atualizado" : "Registro salvo");
@@ -431,13 +434,19 @@ export function RegistroEstudoModal({
 
   return (
     <>
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o && !saving.current) onClose(); }}>
       <DialogContent
         hideClose
         aria-describedby={undefined}
         className="block max-h-[94vh] w-full max-w-4xl gap-0 overflow-y-auto rounded-2xl border-[0.5px] border-slate-200/90 bg-white p-0 shadow-2xl dark:border-neutral-700 dark:bg-neutral-950"
       >
-        <RegistroModalHeader editing={Boolean(sessaoId)} onClose={onClose} />
+        <RegistroModalHeader editing={Boolean(sessaoId)} onClose={() => { if (!saving.current) onClose(); }} />
+        {timerSummary && <div className="mx-4 mt-3 min-w-0 rounded-xl border border-primary/20 bg-primary-muted px-4 py-3 [overflow-wrap:anywhere] sm:mx-6">
+          <p className="text-xs font-medium text-muted-foreground">Tempo efetivamente estudado</p>
+          <p className="text-lg font-semibold tabular-nums text-primary">{timerSummary.duration}</p>
+          {timerSummary.discipline && <p className="text-sm font-medium">{timerSummary.discipline}</p>}
+          {timerSummary.topic && <p className="text-xs text-muted-foreground">{timerSummary.topic}</p>}
+        </div>}
 
         <div className="relative space-y-5 px-6 pt-5 pb-10">
           {sessaoId && loadingSessao ? (
@@ -551,13 +560,15 @@ export function RegistroEstudoModal({
         <RegistroModalFooter
           editing={Boolean(sessaoId)}
           busy={saveMutation.isPending || (Boolean(sessaoId) && loadingSessao)}
-          onClose={onClose}
+          onClose={() => { if (!saving.current) onClose(); }}
           onSave={() => {
+            if (saving.current) return;
             if (!disciplinaId) return void toast.error("Selecione uma disciplina");
             if (dateKind === "outro" && !dateCustom) return void toast.error("Selecione a data do estudo");
             const totalSeconds = hmsToSeconds(hours, minutes, seconds);
             if (totalSeconds <= 0) return void toast.error("Informe um tempo de estudo maior que zero");
             if (totalSeconds > 24 * 3600) return void toast.error("O tempo máximo é 24 horas");
+            saving.current = true;
             saveMutation.mutate();
           }}
         />

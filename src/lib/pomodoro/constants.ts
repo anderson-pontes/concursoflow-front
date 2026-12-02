@@ -12,16 +12,16 @@ export const MODE_OPTIONS: { value: PomodoroMode; label: string; hint: string }[
   {
     value: "pomodoro",
     label: "Pomodoro",
-    hint: "Ciclos de foco e pausa com registro automático ao concluir cada bloco.",
+    hint: "Alterne blocos de foco e pausa. Confirme o registro ao concluir o foco.",
   },
   {
     value: "livre",
     label: "Tempo livre",
-    hint: "Countdown único — ideal para blocos personalizados de estudo.",
+    hint: "Escolha a duração de um bloco de estudo.",
   },
   {
     value: "cronometro",
-    hint: "Contagem progressiva — salve quando quiser sem interromper o timer.",
+    hint: "Conte o tempo estudado e encerre quando quiser.",
     label: "Cronômetro",
   },
 ];

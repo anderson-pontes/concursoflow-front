@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { invalidateEstudosQueries } from "@/lib/estudos/invalidateQueries";
 import { playBeep, playCompletionSound } from "@/lib/pomodoro/sounds";
-import { getFocusTotalSeconds } from "@/lib/pomodoro/duration";
+import { getFocusTotalSeconds, getPomodoroBreakSeconds } from "@/lib/pomodoro/duration";
 import { pauseFocus } from "@/lib/pomodoro/wallClock";
 import { completePomodoroRevision } from "@/lib/revisoes/completePomodoroRevision";
 import { usePomodoroStore } from "@/stores/pomodoroStore";
@@ -30,24 +30,25 @@ export async function completePomodoroCountdownPhase(queryClient: QueryClient): 
   completingPhase = true;
   try {
     const now = Date.now();
+    const segmentEnd = Math.min(now, session.countdown.deadlineAt ?? now);
     // Congela imediatamente (countdown + foco) para o tick seguinte nÃ£o reentrar
     usePomodoroSessionStore.setState({
       isRunning: false,
       countdown: { remainingSeconds: 0, deadlineAt: null },
-      focusClock: pauseFocus(session.focusClock, now),
-      partialClock: pauseFocus(session.partialClock, now),
+      focusClock: pauseFocus(session.focusClock, segmentEnd),
+      partialClock: pauseFocus(session.partialClock, segmentEnd),
     });
 
     const focusTotalSeconds = getFocusTotalSeconds(config.focusHours, config.focusMinutes);
     const breakSeconds =
       config.mode === "pomodoro"
-        ? ((session.cycleIndex + 1) % 4 === 0 ? config.longBreakMinutes : config.shortBreakMinutes) * 60
+        ? getPomodoroBreakSeconds(session.cycleIndex + 1, config.shortBreakMinutes, config.longBreakMinutes)
         : config.shortBreakMinutes * 60;
 
     if (session.phase === "foco") {
       playCompletionSound();
       const startMs = session.sessionStartedAt;
-      const endMs = now;
+      const endMs = segmentEnd;
       const focusSeconds = Math.max(
         1,
         Math.round(

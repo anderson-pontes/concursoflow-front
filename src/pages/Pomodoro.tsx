@@ -9,7 +9,6 @@ import { PomodoroTimer } from "@/components/pomodoro/PomodoroTimer";
 import { RegistroEstudoModal } from "@/components/estudos/RegistroEstudoModal";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { cn } from "@/lib/utils";
 import { completePomodoroRevision } from "@/lib/revisoes/completePomodoroRevision";
 import { usePomodoroConfigSync } from "@/hooks/usePomodoroConfigSync";
 import {
@@ -27,6 +26,7 @@ import { useRevisaoPomodoroStore } from "@/stores/revisaoPomodoroStore";
 type DisciplinaRow = {
   id: string;
   nome: string;
+  cor_hex?: string | null;
   concurso_ids?: string[];
 };
 
@@ -40,7 +40,6 @@ export function Pomodoro() {
   const hasLaunch = hasPomodoroLaunchParams(searchParams);
 
   const concursoAtivoId = useConcursoAtivoId();
-  const { saveMutation } = usePomodoroConfigSync({ skipInitialHydration: hasLaunch });
 
   const mode = usePomodoroStore((s) => s.mode);
   const focusHours = usePomodoroStore((s) => s.focusHours);
@@ -49,6 +48,7 @@ export function Pomodoro() {
   const longBreakMinutes = usePomodoroStore((s) => s.longBreakMinutes);
   const cyclesTarget = usePomodoroStore((s) => s.cyclesTarget);
   const hasPersistedSession = usePomodoroSessionStore((s) => s.hasSession);
+  const { saveMutation } = usePomodoroConfigSync({ skipInitialHydration: hasLaunch || hasPersistedSession });
   const disciplinaId = usePomodoroStore((s) => s.disciplinaId);
   const topicoId = usePomodoroStore((s) => s.topicoId);
   const revisaoContext = useRevisaoPomodoroStore((s) => s.context);
@@ -57,7 +57,7 @@ export function Pomodoro() {
   const clearRevisao = useRevisaoPomodoroStore((s) => s.clear);
 
   const [openRegistro, setOpenRegistro] = React.useState(false);
-  const [timerActive, setTimerActive] = React.useState(false);
+  const timerActive = hasPersistedSession;
   const lastAppliedLaunchRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
@@ -94,8 +94,6 @@ export function Pomodoro() {
     }
 
     void qc.invalidateQueries({ queryKey: ["pomodoro-topicos"] });
-    void qc.invalidateQueries({ queryKey: ["pomodoro-topicos-page"] });
-    void qc.invalidateQueries({ queryKey: ["pomodoro-topicos-timer"] });
 
     saveMutation.mutate({
       mode: "livre",
@@ -157,15 +155,14 @@ export function Pomodoro() {
   });
 
   const disciplinas = React.useMemo(() => {
-    if (!concursoAtivoId) return disciplinasCatalog.map(({ id, nome }) => ({ id, nome }));
+    if (!concursoAtivoId) return disciplinasCatalog;
     const linked = disciplinasCatalog.filter((d) => d.concurso_ids?.includes(concursoAtivoId));
     const rest = disciplinasCatalog.filter((d) => !d.concurso_ids?.includes(concursoAtivoId));
-    const ordered = linked.length > 0 ? [...linked, ...rest] : disciplinasCatalog;
-    return ordered.map(({ id, nome }) => ({ id, nome }));
+    return linked.length > 0 ? [...linked, ...rest] : disciplinasCatalog;
   }, [disciplinasCatalog, concursoAtivoId]);
 
   const { data: topicos } = useQuery({
-    queryKey: ["pomodoro-topicos-page", disciplinaId],
+    queryKey: ["pomodoro-topicos", disciplinaId],
     enabled: Boolean(disciplinaId),
     queryFn: async () => {
       const rows = (await api.get(`/disciplinas/${disciplinaId}/topicos`)).data as Array<{
@@ -176,7 +173,8 @@ export function Pomodoro() {
     },
   });
 
-  const disciplinaNome = disciplinas.find((d) => d.id === disciplinaId)?.nome;
+  const disciplinaAtual = disciplinas.find((d) => d.id === disciplinaId);
+  const disciplinaNome = disciplinaAtual?.nome;
   const topicoNome = topicos?.find((t) => t.id === topicoId)?.descricao;
 
   const pageTitle = revisaoContext ? "Revisão" : mode === "cronometro" ? "Cronômetro" : "Pomodoro";
@@ -202,10 +200,10 @@ export function Pomodoro() {
   }, [navigate, qc]);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-1 pb-10 sm:px-2">
+    <div className="study-workspace w-full min-w-0 space-y-5 pb-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-muted text-primary">
+          <div className="study-page-icon flex size-11 shrink-0 items-center justify-center rounded-xl">
             <Timer className="h-5 w-5" strokeWidth={2} />
           </div>
           <div>
@@ -248,11 +246,11 @@ export function Pomodoro() {
         </Alert>
       ) : null}
 
-      <div className={cn("grid items-start gap-6", !timerActive && "lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]")}>
-        <div className="lg:sticky lg:top-20">
+      <div className="study-layout" data-config={(!timerActive && !revisaoContext) || undefined}>
+        <div className="study-layout-timer min-w-0">
           <PomodoroTimer
-            onActiveChange={setTimerActive}
             disciplinaNome={disciplinaNome}
+            disciplinaCor={disciplinaAtual?.cor_hex}
             topicoNome={topicoNome}
             revisionMode={Boolean(revisaoContext)}
             onRevisionFinish={finishRevision}
@@ -262,7 +260,6 @@ export function Pomodoro() {
 
         {!timerActive && !revisaoContext ? (
           <PomodoroConfigPanel
-            key={`${disciplinaId ?? ""}-${topicoId ?? ""}`}
             disciplinas={disciplinas}
             loadingDisciplinas={isLoading}
             onPersist={persistConfig}
@@ -273,7 +270,7 @@ export function Pomodoro() {
           </div>
         ) : (
           <div className="rounded-xl border border-primary/30 bg-primary-muted/60 px-4 py-3 text-sm text-accent-foreground dark:bg-primary/10 dark:text-primary-200">
-            Configurações ocultas durante a sessão. Pause ou encerre para alterar duração, modo e disciplina.
+            Encerre a sessão para alterar duração, modo ou disciplina.
           </div>
         )}
       </div>

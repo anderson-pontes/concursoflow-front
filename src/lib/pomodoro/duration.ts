@@ -3,6 +3,28 @@ export const MAX_FOCUS_MINUTES = 59;
 export const MIN_FOCUS_TOTAL_SECONDS = 60;
 export const MAX_FOCUS_TOTAL_SECONDS = MAX_FOCUS_HOURS * 3600;
 
+export function isPomodoroLongBreak(completedCycles: number) {
+  return completedCycles > 0 && completedCycles % 4 === 0;
+}
+
+export function getPomodoroBreakSeconds(completedCycles: number, shortMinutes: number, longMinutes: number) {
+  return (isPomodoroLongBreak(completedCycles) ? longMinutes : shortMinutes) * 60;
+}
+
+export function getPomodoroCyclePlan(focusMinutes: number, shortMinutes: number, longMinutes: number, cycles: number) {
+  const phases: Array<{ kind: "focus" | "short" | "long"; minutes: number }> = [];
+  let breakMinutes = 0;
+  for (let cycle = 1; cycle <= cycles; cycle++) {
+    phases.push({ kind: "focus", minutes: focusMinutes });
+    if (cycle < cycles) {
+      const minutes = getPomodoroBreakSeconds(cycle, shortMinutes, longMinutes) / 60;
+      phases.push({ kind: isPomodoroLongBreak(cycle) ? "long" : "short", minutes });
+      breakMinutes += minutes;
+    }
+  }
+  return { phases, focusMinutes: focusMinutes * cycles, breakMinutes, totalMinutes: focusMinutes * cycles + breakMinutes };
+}
+
 export function resolvePersistedFocusMinutes(hours: number, minutes: number): number | null {
   if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || minutes < 0 || minutes > 59) {
     return null;

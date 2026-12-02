@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
@@ -66,6 +66,18 @@ describe("RegistroEstudoModal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar registro" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail));
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("envia uma única vez quando dois cliques ocorrem antes de o botão ser desativado", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ data: {} });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onClose = vi.fn();
+    render(<QueryClientProvider client={client}><RegistroEstudoModal open onClose={onClose}
+      defaultDisciplinaId="disciplina-1" defaultDuracaoSegundos={90} /></QueryClientProvider>);
+    const save = screen.getByRole("button", { name: "Salvar registro" });
+    act(() => { save.click(); save.click(); });
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(api.post).toHaveBeenCalledOnce();
   });
   beforeEach(() => {
     vi.clearAllMocks();
